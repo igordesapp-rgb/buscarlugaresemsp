@@ -17,7 +17,7 @@ h1,h2{font-family:"Inter Tight",Inter,sans-serif;font-weight:600;letter-spacing:
 a{color:inherit;text-decoration:none}
 button{font:inherit;cursor:pointer;color:inherit}
 :focus-visible{outline:2px solid #fff;outline-offset:2px}
-.wrap{max-width:880px;margin:0 auto;padding:0 16px}
+.wrap{max-width:1200px;margin:0 auto;padding:0 16px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -29,10 +29,13 @@ header{padding:48px 0 28px;background:radial-gradient(120% 90% at 50% -10%,#1c1c
 h1{font-size:clamp(36px,8vw,52px);line-height:1.05;margin:18px 0 10px}
 header p{margin:0;color:var(--mute);max-width:56ch}
 </style>
-<header><div class="wrap">
+<header><div class="wrap hero">
+<div>
 <span class="pill"><i></i>Rolês + Turista · São Paulo</span>
 <h1>Rolês em SP</h1>
 <p>Na aba Rolês, 100 lugares do Centro, Zona Leste e Zona Norte com nota 4,5+ e mais de mil avaliações. Na aba Turista, 82 clássicos da cidade toda: pontos turísticos, vista e rooftop, noite, café da manhã, comida famosa e programas diferentes. Favorite e mande o link da sua lista para quem quiser.</p>
+</div>
+<section id="mapwrap"><div id="map" role="region" aria-label="Mapa dos lugares"></div></section>
 </div></header>
 
 <style>
@@ -66,8 +69,14 @@ header p{margin:0;color:var(--mute);max-width:56ch}
 </div></div>
 
 <style>
-#mapwrap{border-bottom:1px solid var(--line);position:relative;z-index:0;isolation:isolate}
-#map{height:min(46vh,420px);background:#0a0a0a}
+#mapwrap{border:1px solid #333;border-radius:16px;overflow:hidden;position:relative;z-index:0;isolation:isolate;margin-top:24px;scroll-margin-top:16px}
+#map{height:min(46vh,360px);background:#0a0a0a}
+@media(min-width:860px){
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:48px;align-items:center}
+.hero:has(#mapwrap[hidden]){grid-template-columns:minmax(0,1fr)}
+#mapwrap{margin-top:0}
+#map{height:360px}
+}
 .leaflet-container{font:13px Inter,sans-serif;background:#0a0a0a}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#111;color:#f5f5f5;border:1px solid #2a2a2a;box-shadow:none}
 .leaflet-popup-content{margin:10px 12px}
@@ -77,7 +86,6 @@ header p{margin:0;color:var(--mute);max-width:56ch}
 .leaflet-control-attribution a{color:#bbb!important}
 .leaflet-bar a{background:#111;color:#eee;border-color:#2a2a2a}
 </style>
-<section id="mapwrap"><div id="map" role="region" aria-label="Mapa dos lugares"></div></section>
 <style>
 main{padding:8px 0 24px}
 #list{list-style:none;margin:0;padding:0}
@@ -324,6 +332,7 @@ pc[id]=(j.photos||[]).slice(0,6).map(p=>({n:p.name,a:(p.authorAttributions||[]).
 const io=GOOGLE_KEY&&'IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);load(e.target)}}),{rootMargin:'300px'}):null;
 /* Mapa */
 let map=null,layer=null,mk={};
+if(window.ResizeObserver)new ResizeObserver(()=>{if(map)map.invalidateSize()}).observe($('map'));
 const initMap=()=>{if(!window.L){$('mapwrap').hidden=true;return}if(map)return;map=L.map('map',{scrollWheelZoom:false,zoomControl:true}).setView([-23.535,-46.58],11);
 L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:19,subdomains:'abcd',attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'}).addTo(map);layer=L.layerGroup().addTo(map)};
 const drawMap=v=>{initMap();if(!map)return;layer.clearLayers();mk={};v.forEach(r=>{const t=TY[r[3]],f=favs.has(r[6]);
