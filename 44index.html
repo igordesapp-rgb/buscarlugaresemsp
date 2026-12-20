@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rolês em SP</title>
+<!-- Para as fotos: cole sua chave da Google Places API (New) em GOOGLE_KEY, no começo do script. -->
+<meta name="claude:search" content="Lista em fundo preto com 100 bares e restaurantes do Centro, Zona Leste e Zona Norte de São Paulo e uma aba Turista com pontos turísticos, rooftops, noite e café da manhã da cidade toda. Cada linha tem tipo, bairro, nota, botão de favoritar e botões para abrir no Google Maps e buscar o Instagram. Estilo escuro e minimalista, parecido com uma lista de lugares salvos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<style>
+:root{color-scheme:dark;--bg:#000;--s1:#0d0d0d;--s2:#161616;--line:#222;--ink:#f5f5f5;--mute:#8a8a8a;--heart:#ff5c5c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;font-weight:600;letter-spacing:-.02em}
+a{color:inherit;text-decoration:none}
+button{font:inherit;cursor:pointer;color:inherit}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.wrap{max-width:880px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:48px 0 28px;background:radial-gradient(120% 90% at 50% -10%,#1c1c1c 0%,#000 60%)}
+.pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px;color:#cfcfcf;background:var(--s1)}
+.pill i{width:6px;height:6px;border-radius:50%;background:#fff;display:block}
+h1{font-size:clamp(36px,8vw,52px);line-height:1.05;margin:18px 0 10px}
+header p{margin:0;color:var(--mute);max-width:56ch}
+</style>
+<header><div class="wrap">
+<span class="pill"><i></i>Rolês + Turista · São Paulo</span>
+<h1>Rolês em SP</h1>
+<p>Na aba Rolês, 100 lugares do Centro, Zona Leste e Zona Norte com nota 4,5+ e mais de mil avaliações. Na aba Turista, 82 clássicos da cidade toda: pontos turísticos, vista e rooftop, noite, café da manhã, comida famosa e programas diferentes. Favorite e mande o link da sua lista para quem quiser.</p>
+</div></header>
+
+<style>
+.bar{position:sticky;top:0;z-index:1000;background:rgba(0,0,0,.86);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:12px 0}
+.top{display:flex;gap:8px;margin-bottom:10px}
+#q{flex:1;height:44px;border-radius:999px;border:1px solid var(--line);background:var(--s1);color:var(--ink);padding:0 18px;font-size:16px}
+#q::placeholder{color:#666}
+.tabs{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:4px;padding:4px;border:1px solid var(--line);border-radius:999px;background:var(--s1);margin-bottom:10px}
+.tabs button{height:40px;border:0;border-radius:999px;background:transparent;color:#9a9a9a;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px}
+.tabs button[aria-selected=true]{background:#fff;color:#000}
+#fc{min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--heart);color:#fff;font-size:12px;display:inline-grid;place-items:center;transition:transform .2s}
+#fc.pop{transform:scale(1.35)}
+.empty b{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}
+.row{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.row+.row{margin-top:6px}
+.chip{flex:none;height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:#bdbdbd;font-size:13px;font-weight:500}
+.chip[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}
+.count{font-size:13px;color:var(--mute);margin:10px 0 0}
+#shr{margin-top:10px;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--s1);display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
+#shr[hidden]{display:none}#shr b{font-size:14px}#shr div{display:flex;gap:6px;flex-wrap:wrap}
+.sb{height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent;font-size:13px;font-weight:600}
+.sb.ok{background:#fff;color:#000;border-color:#fff}.sm{font-size:13px;color:var(--mute);align-self:center}
+</style>
+<div class="bar"><div class="wrap">
+<div class="tabs" role="tablist"><button id="tAll" role="tab" aria-selected="true">Rolês</button><button id="tTur" role="tab" aria-selected="false">Turista</button><button id="tFav" role="tab" aria-selected="false">♥ Favoritos <b id="fc">0</b></button></div>
+<div class="top"><input id="q" type="search" placeholder="Buscar nome ou bairro" aria-label="Buscar"></div>
+<div class="row" id="zonas"></div>
+<div class="row" id="tipos"></div>
+<p class="count" id="count"></p>
+<div id="shr" hidden></div>
+</div></div>
+
+<style>
+#mapwrap{border-bottom:1px solid var(--line);position:relative;z-index:0;isolation:isolate}
+#map{height:min(46vh,420px);background:#0a0a0a}
+.leaflet-container{font:13px Inter,sans-serif;background:#0a0a0a}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#111;color:#f5f5f5;border:1px solid #2a2a2a;box-shadow:none}
+.leaflet-popup-content{margin:10px 12px}
+.leaflet-popup-content b{display:block;font-size:14px;margin-bottom:2px}
+.leaflet-popup-content a{color:#fff;text-decoration:underline}
+.leaflet-control-attribution{background:rgba(0,0,0,.7)!important;color:#888!important}
+.leaflet-control-attribution a{color:#bbb!important}
+.leaflet-bar a{background:#111;color:#eee;border-color:#2a2a2a}
+</style>
+<section id="mapwrap"><div id="map" role="region" aria-label="Mapa dos lugares"></div></section>
+<style>
+main{padding:8px 0 24px}
+#list{list-style:none;margin:0;padding:0}
+.it{display:grid;grid-template-columns:148px minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.ph{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.ph a{aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--s2);border:1px solid var(--line);display:block}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph.one{grid-template-columns:64px}
+.cr{font-size:11px;color:#666;margin-top:4px;grid-column:1/-1;line-height:1.3}
+.cr a{aspect-ratio:auto;border:0;background:none;display:inline;color:#888}
+.th{width:100%;aspect-ratio:1;border-radius:12px;background:var(--s2);border:1px solid var(--line);display:grid;place-items:center;position:relative;overflow:hidden}
+.th::after{content:"";position:absolute;inset:0;background:radial-gradient(80% 80% at 30% 20%,var(--g),transparent 70%);opacity:.55}
+.th svg{width:30px;height:30px;position:relative;z-index:1}
+.nm{font-size:17px;line-height:1.25;margin:0 0 2px;font-weight:600}
+.meta{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 10px}
+.st{color:var(--ink);font-weight:500}
+.tip{font-size:13px;color:#bdbdbd;margin-top:3px}
+.ac{display:flex;gap:6px}
+.b{width:40px;height:40px;border-radius:999px;border:1px solid var(--line);background:var(--s1);display:grid;place-items:center}
+.b svg{width:18px;height:18px}
+.b:hover{border-color:#444}
+.ht[aria-pressed=true]{color:var(--heart);border-color:#3a1c1c;background:#1a0b0b}
+.ft{width:auto;padding:0 12px;gap:6px;display:flex;align-items:center;font-size:13px;font-weight:500}
+.mp{background:#fff;color:#000;border-color:#fff;width:auto;padding:0 14px;font-size:13px;font-weight:600}
+.it:has(.ph.one){grid-template-columns:64px minmax(0,1fr) auto}
+.gal{position:relative;border-radius:12px;overflow:hidden;background:var(--s2);border:1px solid var(--line)}
+.gs{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.gs::-webkit-scrollbar{display:none}
+.sl{flex:0 0 100%;scroll-snap-align:start;position:relative;display:block}
+.sl img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.gn{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.65);color:#fff;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;z-index:3;pointer-events:none}
+.gal .cr{position:absolute;left:0;right:0;bottom:0;margin:0;padding:14px 8px 5px;background:linear-gradient(transparent,rgba(0,0,0,.8));color:#ccc;z-index:2}
+.gal .cr a{color:#fff}
+.med{position:relative;border-radius:12px;overflow:hidden;background:var(--s2);border:1px solid var(--line)}
+.med img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.igb{position:relative;width:100%;aspect-ratio:1/1;overflow:hidden}
+.igb iframe{position:absolute;left:0;top:-58px;width:100%;height:calc(100% + 420px);border:0;pointer-events:none;background:#fff}
+.igb a{position:absolute;inset:0;z-index:1}
+.med .cr{position:absolute;left:0;right:0;bottom:0;margin:0;padding:14px 8px 5px;background:linear-gradient(transparent,rgba(0,0,0,.8));color:#ccc;z-index:2}
+.med .cr a{color:#fff;position:static}
+.it.hm{grid-template-columns:240px minmax(0,1fr) auto}
+.addf{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.addf input{flex:1 1 220px;height:44px;border-radius:999px;border:1px solid var(--line);background:var(--s1);color:var(--ink);padding:0 16px;font-size:16px}
+.addf button{height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--s1);font-size:13px;font-weight:600}
+.addf .ok{background:#fff;color:#000;border-color:#fff}
+.addf p{flex-basis:100%;margin:2px 4px 0;font-size:12px;color:var(--mute)}
+#cp{margin-top:10px;height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--s1);font-size:13px;font-weight:500}
+@media(max-width:560px){.it,.it.hm{grid-template-columns:minmax(0,1fr);row-gap:10px}.ph{max-width:100%}.ph:not(.one) a,.ph:not(.one) .th{aspect-ratio:4/3}.it:has(.ph.one){grid-template-columns:56px minmax(0,1fr)}.it:has(.ph.one) .ph{grid-template-columns:56px}.it:has(.ph.one) .ac{grid-column:1/-1}}
+.pin{width:auto;padding:0 12px;font-size:13px;font-weight:500}
+.empty{padding:48px 0;text-align:center;color:var(--mute)}
+footer{border-top:1px solid var(--line);padding:24px 0 48px;font-size:13px;color:var(--mute)}
+</style>
+<main><div class="wrap"><ul id="list"></ul><p class="empty" id="empty" hidden>Nada com esses filtros.</p></div></main>
+<footer><div class="wrap"><div>Notas e número de avaliações do Google Maps em 19/12/2026, podem ter mudado. Na aba Turista entram também lugares famosos com menos avaliações. O botão do Instagram abre uma busca pelo perfil do lugar, e o botão Fotos abre o Google Imagens com fotos do lugar. Mapa © OpenStreetMap e CARTO. Fotos do Google Maps, com os créditos de cada autor. Em 24 e 25/12 muitos estão com horário especial: confira no Maps antes de sair.</div><button id="cp" type="button">Copiar as fotos do Instagram que salvei</button></div></footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+{
+const GOOGLE_KEY=''; // sua chave da Places API (New), restrita ao seu domínio da Vercel
+const ic={
+bar:'<path d="M7 5h9v13a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2zM16 8h2a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-2M7 9h9"/>',
+pub:'<path d="M7 4h10l-1.4 15.2A1 1 0 0 1 14.6 20H9.4a1 1 0 0 1-1-.8zM7.5 9h9"/>',
+rest:'<path d="M7 3v7a2 2 0 0 0 2 2v9M11 3v7a2 2 0 0 1-2 2M9 3v5M17 21V3c-2.5 1.5-3 5-3 9h3"/>',
+pizza:'<path d="M12 21L4 6a16 16 0 0 1 16 0zM5.5 8.5a13 13 0 0 1 13 0"/><circle cx="11" cy="11" r="1"/><circle cx="14" cy="13" r="1"/>',
+lanche:'<path d="M4 11a8 6 0 0 1 16 0zM3 14h18M4 17h16v1a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>',
+cafe:'<path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 3c-1 1.5 1 2.5 0 4M12 3c-1 1.5 1 2.5 0 4"/>',
+rooftop:'<path d="M3 21h18M5 21V10l4-2v13M9 21V6l6-3v18M15 21V9l4 2v10M3 13h2M9 9h6M9 13h6M9 17h6"/>',
+sorvete:'<path d="M8 11l4 10 4-10M7 11a5 5 0 0 1 10 0z"/>',
+ponto:'<path d="M3 21h18M5 21V11M19 21V11M9 21v-6M15 21v-6M3 11h18L12 4z"/>',
+noite:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+exp:'<path d="M12 3l2.4 5.6L20 9.3l-4.3 3.9 1.3 5.8L12 16l-5 3 1.3-5.8L4 9.3l5.6-.7z"/>'
+};
+const T={bar:['Bar & boteco','#ff6a3d'],pub:['Cervejaria & pub','#e0a43a'],rest:['Restaurante','#3ad29f'],pizza:['Pizza','#ff8a3d'],lanche:['Lanche','#9b7bff'],cafe:['Café','#c79a6b'],rooftop:['Rooftop','#7aa8ff']};
+const TT={ponto:['Ponto turístico','#ffd166'],vista:['Vista & rooftop','#7aa8ff'],noite:['Noite','#c77dff'],manha:['Café da manhã','#c79a6b'],comida:['Comida famosa','#3ad29f'],exp:['Diferente','#ff6a9d']};
+ic.vista=ic.rooftop;ic.manha=ic.cafe;ic.comida=ic.rest;
+const TY={...T,...TT};
+const Z={C:'Centro',L:'Zona Leste',N:'Zona Norte',O:'Zona Oeste',S:'Zona Sul'};
+const sv=(p,f)=>`<svg viewBox="0 0 24 24" fill="${f||'none'}" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const heart='<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>';
+const imI='<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 3.5 3 3-2.5L20 16.5"/>';
+const igI='<rect x="4" y="4" width="16" height="16" rx="4.5"/><circle cx="12" cy="12" r="3.6"/><circle cx="16.6" cy="7.4" r=".6" fill="currentColor"/>';
+const D=[
+['Nojoud','Brás','C','rest',5.0,1528,'ChIJS5_y6CdZzpQRuGiiyWJPXPY','Libanês de família, só no almoço',-23.5381557,-46.6141966],
+['Prato Grego','Bom Retiro','C','rest',4.9,5341,'ChIJzbSEghFZzpQRpZOdjsqWg-s','Grego, só no almoço',-23.531329,-46.637301199999996],
+['Due Amici Cantina','Bela Vista','C','rest',4.8,2300,'ChIJIfN5G85ZzpQR-goGk58YCuM','Cantina italiana',-23.562059,-46.641644],
+['Famiglia Mancini Trattoria','Centro Histórico','C','rest',4.7,28951,'ChIJfadx80xYzpQRyHnuTnmQmDA','Italiano',-23.550347,-46.6450502],
+['Pop Vegan Food','Consolação','C','rest',4.7,12572,'ChIJJ3m4CTNYzpQRc2d4v_P7pfY','Vegano',-23.553871400000002,-46.6576545],
+['King of Esfihas','Pari','C','lanche',4.7,4774,'ChIJMy33SO9YzpQRYyR3MQera-I','Árabe',-23.5320601,-46.6178636],
+['Lótus Restaurante Vegetariano','Santa Ifigênia','C','rest',4.7,2662,'ChIJuQSCYVdYzpQRgQKu5wXopc8','Vegetariano',-23.539358,-46.634910999999995],
+['Aboud Siria','Centro Histórico','C','rest',4.7,2359,'ChIJWd2xRYhZzpQRH3TV252GNv0','Árabe',-23.5427166,-46.6385356],
+['Bar do Mané','Centro Histórico','C','lanche',4.7,2302,'ChIJYzoU1PhYzpQRjmYsKF9otzI','Comida brasileira',-23.5415721,-46.6294872],
+['Restaurante Istambul','Brás','C','rest',4.7,1872,'ChIJRdeg0e5YzpQR-bvospOjl3A','Árabe',-23.5300039,-46.617993899999995],
+['Alcachofra Natural','Centro Histórico','C','rest',4.7,1277,'ChIJs6OLxlRYzpQRzdP3aSMjZ0E','Vegetariano',-23.5475763,-46.635528900000004],
+['Bar e Lanches Estadão','Centro Histórico','C','lanche',4.6,32876,'ChIJAQAAOAFZzpQR7Vl7TKAyMdQ','',-23.5486427,-46.6426619],
+['Raful Cozinha Árabe','Centro Histórico','C','rest',4.6,9467,'ChIJXbrGqPhYzpQRRDifwwxgs5U','Árabe',-23.5431919,-46.6318702],
+['Cantina C...Que Sabe!','Bela Vista','C','rest',4.6,8938,'ChIJJ28FXLFZzpQROuX14F3fFL0','Italiano',-23.5571695,-46.6457498],
+['Lamen Kazu','Liberdade','C','rest',4.6,8741,'ChIJfbcVS2NgzpQRKYYwcNza9T4','Lámen',-23.557694599999998,-46.6355467],
+['Por um Punhado de Dólares','Consolação','C','cafe',4.6,4806,'ChIJ08g_akxYzpQR0RO2V9l10wA','',-23.548580899999997,-46.645293699999996],
+['Esther Rooftop','República','C','rooftop',4.6,4598,'ChIJ16UsOE5YzpQRO0LivicU0GY','Francês no alto do Edifício Esther',-23.5447821,-46.6427998],
+['Terraço Notiê','Centro Histórico','C','rooftop',4.6,4081,'ChIJz8jGygdZzpQR3vfmGzB7zJU','Sobe pelo elevador antigo do Shopping Light',-23.5468226,-46.6385534],
+['Bar do Cofre','Centro Histórico','C','bar',4.6,2968,'ChIJYY8UmQNZzpQRDANKX0QT5EE','',-23.5458897,-46.6341989],
+['Bar do Jô','Pari','C','bar',4.6,1308,'ChIJifCk2u5YzpQRIgudm8D0jQ0','',-23.5301567,-46.6182124],
+['Bar Brahma','Centro Histórico','C','bar',4.5,22776,'ChIJwWmPS3NKzJQRMdZYpziZiBE','',-23.5423421,-46.6406464],
+['Athenas Restaurante','Consolação','C','bar',4.5,16957,'ChIJU7rK1MxZzpQR_gMarvplads','Grego',-23.556510199999998,-46.658149099999996],
+['Terraço Itália','República','C','rooftop',4.5,14101,'ChIJz36TCeJZzpQR4vkgCNah0Dw','41º andar, a vista mais famosa do Centro',-23.5455222,-46.643738899999995],
+['The Blue Pub','Bela Vista','C','bar',4.5,11797,'ChIJldDb9bdZzpQRGCliHfXqlY4','Música ao vivo',-23.5631298,-46.6502623],
+['Café Girondino','Centro Histórico','C','cafe',4.5,10106,'ChIJK73OtlVYzpQRmxTwBZPKlaY','',-23.544527799999997,-46.6341787],
+['Padaria Santa Efigenia','Santa Ifigênia','C','cafe',4.5,8251,'ChIJF9iNnk5YzpQROviuLgxRcM0','Padaria',-23.541071499999997,-46.6374626],
+['Urbe Café Bar','Consolação','C','cafe',4.5,6850,'ChIJOwjAKTNYzpQRwR6a0vqnO40','',-23.5559756,-46.6583775],
+['Basilicata','Bela Vista','C','cafe',4.5,5989,'ChIJB2ssy7ZZzpQRA0VxRFuH9A0','Padaria',-23.55847,-46.6465429],
+['Buteco de Minas','Consolação','C','bar',4.5,4366,'ChIJDQ4PSjNYzpQRE6iqOZOPvMU','',-23.5556796,-46.6572146],
+['Bar dos Arcos','República','C','bar',4.5,4032,'ChIJYw1mDXhZzpQRnQ9G3G5IEGo','',-23.545426199999998,-46.6383694],
+['JazzB','República','C','bar',4.5,3681,'ChIJZ4-S4U5YzpQRCsWmR5mN6-0','Música ao vivo',-23.5448726,-46.6448805],
+['Bar Moela','Santa Cecília','C','pub',4.5,2690,'ChIJVUg79NdZzpQRhBTVe857iDg','',-23.540205,-46.6518394],
+['Balsa Bar','Centro Histórico','C','rooftop',4.5,2140,'ChIJ-TLmylZYzpQRCk32TFbmr6A','Terraço aberto com drinks e pizza',-23.5428049,-46.6366372],
+['Rancho dos Peruanos','Mooca','L','rest',5.0,5242,'ChIJ3w-Dg_1fzpQRtX0auYNLseY','Peruano: ceviche e pisco sour',-23.5577531,-46.5917556],
+['Pasta Tua Trattoria','Tatuapé','L','rest',4.9,2642,'ChIJQXQuVtBfzpQRDQLjky3pEBs','Italiano pequeno: reserve',-23.5486519,-46.5657018],
+['Casa Prétola Café','Parque da Mooca','L','cafe',4.9,1839,'ChIJlbPxTgBdzpQR7S4_uZ9ELaY','',-23.5760968,-46.5884601],
+['Saltillo Mexicano Clássico','Tatuapé','L','rest',4.9,1565,'ChIJMaxN_QhnzpQRiYb43sCOlVY','Mexicano de verdade',-23.5492527,-46.565526999999996],
+['El Perrito','Tatuapé','L','rest',4.8,8906,'ChIJkbE9gr5hzpQR5IE5nAwijCc','Mexicano',-23.542583900000004,-46.5698296],
+['Mamma Concetta','Tatuapé','L','pizza',4.8,4198,'ChIJh-7024dezpQRnUOWEgFQ5B0','Pizza',-23.549967499999998,-46.5563175],
+['Bistrô da Angelina','Vila Carrão','L','rest',4.8,4023,'ChIJo0sisyRfzpQRn9xavaWw5O4','Massa finalizada na roda de parmesão',-23.5522299,-46.544063],
+['Bar Quintal da Mooca','Alto da Mooca','L','bar',4.8,3926,'ChIJaybyma5ezpQR_EmB7QUM7G4','Boteco raiz, já eleito o melhor bar da cidade',-23.5639942,-46.5880746],
+['Pizzaria FlyPiz','Vila Carrão','L','pizza',4.8,3556,'ChIJg7zYLYZfzpQR8Y5zcMye2X0','Pizza',-23.548155599999998,-46.555440999999995],
+['Expresso 1901','Tatuapé','L','cafe',4.8,2058,'ChIJncxyTNRfzpQRJ4S6bDPx2Hs','',-23.5539313,-46.5562155],
+['Balacotaco Mexican Food','Mooca','L','rest',4.7,10390,'ChIJH8jHwFJZzpQRbz22DXcvtGE','Mexicano',-23.5621497,-46.5933012],
+['Churrascaria Estância São Paulo','Belenzinho','L','rest',4.7,8337,'ChIJYUbwcDtZzpQRvBiCUa7GjRc','',-23.5253418,-46.6015217],
+['Pizzaria Villagio','Tatuapé','L','pizza',4.7,7001,'ChIJtd2VwepezpQRExCP498vYBY','Pizza',-23.5448627,-46.5724836],
+['Ripa na Brasa Restaurante','Tatuapé','L','rest',4.7,5854,'ChIJJ6CaFOtezpQRacj47sBxIT0','Buffet',-23.543688400000004,-46.570622799999995],
+['Stones Music Bar','Vila Prudente','L','bar',4.7,5737,'ChIJrRy-d0dczpQR7HJx3hNSXxo','Música ao vivo',-23.5822688,-46.5657052],
+['Dock Burger','Tatuapé','L','lanche',4.7,5427,'ChIJ0ThIOpZezpQR_p_wy--KJwk','Hambúrguer',-23.5510694,-46.5673032],
+['Lo Spaghetto','Tatuapé','L','rest',4.7,1740,'ChIJYaFdbpJezpQRvfmK5f-b-lk','Italiano',-23.5464013,-46.5651602],
+['Mister Rock Bar','Cidade Patriarca','L','bar',4.7,1358,'ChIJs3mhpCdhzpQR1LEHBU56c3Y','Música ao vivo',-23.5283123,-46.5078766],
+['Espaço Refúgio','Belenzinho','L','bar',4.7,1355,'ChIJUSnOsC1ZzpQRi0zJya5C_1I','Música ao vivo',-23.542732299999997,-46.596613],
+['Roda de Boteco','Vila Matilde','L','bar',4.7,1251,'ChIJ19wQnRpezpQRoafkkyCRUDQ','',-23.5374472,-46.5257978],
+['Requinte Pães e Doces','Vila Centenário','L','cafe',4.6,15165,'ChIJdRx1FUhezpQRMxbkpC3XlLs','Padaria',-23.5230466,-46.532232799999996],
+['Restaurante Piassi','São Miguel Paulista','L','rest',4.6,8177,'ChIJDfr9CJpjzpQRydvLOrt-Eio','Comida brasileira e pizza',-23.493447999999997,-46.444055999999996],
+['Pizzaria do Angelo','Alto da Mooca','L','pizza',4.6,7485,'ChIJ4aLa6cpezpQROdZiAj5ZFi4','Pizza',-23.5508335,-46.5920651],
+['Chico Restaurante','Ponte Rasa','L','rest',4.6,7119,'ChIJTav7VuVgzpQRVVYKnM0UE48','Comida brasileira',-23.507082,-46.487141],
+['Cadillac Burger','Parque da Mooca','L','lanche',4.6,6521,'ChIJqXzH7qpezpQRaP4MaNS1kLA','Hambúrguer',-23.5700078,-46.5918615],
+['Panelão do Norte','Penha de França','L','rest',4.6,6160,'ChIJtW8Sy7RfzpQROkU9gAQHlMA','Comida brasileira',-23.5149012,-46.539069],
+['Bendita Maria Pizza por Metro','Alto da Mooca','L','pizza',4.6,2795,'ChIJyUG37TVZzpQRW2hlhDgjgos','Pizza',-23.5536074,-46.597161299999996],
+['MII Rooftop','Anália Franco','L','rooftop',4.6,2403,'ChIJeZlmo_lfzpQRlPQc31O2H_U','Grego com DJ',-23.5534955,-46.563736399999996],
+['St. Patrick Pub Vila Matilde','Vila Matilde','L','pub',4.6,2196,'ChIJ6UVXZFJnzpQRcZaVH51lenA','',-23.5451215,-46.507572],
+['Divino Chopp','Vila Carrão','L','pub',4.6,2065,'ChIJg6bhEndezpQRf2Tn8Et4Tck','Pizza',-23.551659900000004,-46.544012699999996],
+['Morro Bar','Penha de França','L','pub',4.6,1802,'ChIJ90Pm1UVezpQRjk-RY9MlWTU','',-23.527127999999998,-46.540408000000006],
+['Bar do Jão','Penha de França','L','bar',4.6,1540,'ChIJS9Uzv1FezpQRPBao1LTYRkU','',-23.5239408,-46.5463865],
+['Javari StrEat Park','Mooca','L','bar',4.6,1359,'ChIJBwhBJNRZzpQR8Lm2fhAwB8w','',-23.5540926,-46.6048167],
+['Martin Bar','Tatuapé','L','bar',4.6,1005,'ChIJVY5p1-xfzpQRbw7VhtHHL-0','',-23.5514489,-46.5623453],
+['Jordão Bar','Tatuapé','L','bar',4.5,4728,'ChIJBaVygY9ezpQRtNMxyhMuPqo','',-23.5511371,-46.562517],
+['Tatu Bola Bar','Tatuapé','L','bar',4.5,3744,'ChIJTTsKAYhfzpQR5f-J5ZmNKiw','',-23.553442,-46.561994999999996],
+['Bar Mooca','Belenzinho','L','bar',4.5,3680,'ChIJqS5jbbZezpQR4zdZTze_Mzc','',-23.5523444,-46.587981299999996],
+['Boteco 647','Vila Carrão','L','bar',4.5,3603,'ChIJLSL3XG1dzpQR6tO2BSeVNMY','',-23.549059999999997,-46.54238050000001],
+['Bar Centenário do Belém','Belém','L','bar',4.5,1340,'ChIJCSwUaQBfzpQRkym7TE-E16E','',-23.544504099999997,-46.5858533],
+['Quintal Bar SP','Tatuapé','L','bar',4.5,1149,'ChIJ9yLf7pJfzpQRzdSJ35SJxd0','',-23.5505782,-46.5744919],
+['Coco Bambu Tucuruvi','Parada Inglesa','N','rest',4.9,5770,'ChIJiUEGIQD3zpQRa3FQq8eaylQ','Frutos do mar, rede mais cara',-23.4801021,-46.6027014],
+['Fogo de Chão Center Norte','Vila Guilherme','N','rest',4.8,22188,'ChIJdXmczJBYzpQRf3_ZYNOgzis','Rodízio de churrasco, mais caro',-23.517372599999998,-46.6183767],
+['Mundo Animal','Tucuruvi','N','lanche',4.8,12152,'ChIJ2QucpBv1zpQRn2CcC_ZhjKA','Lanchonete temática',-23.4731935,-46.5895404],
+['La Braciera','Santana','N','pizza',4.8,4871,'ChIJ6b6dUQ33zpQReOK-rcZLmvY','Pizza napolitana',-23.499352299999998,-46.6204201],
+['Antonico Cucina Italiana','Vila Maria','N','rest',4.8,1870,'ChIJL0xk-TZfzpQRD5oEeyh52KQ','Italiano de família',-23.5152288,-46.5864477],
+['LeLui Bar e Cozinha','Carandiru','N','rest',4.8,1148,'ChIJswmZprtZzpQR1BcFKn8NUbI','',-23.5047483,-46.6123671],
+['Mocotó Vila Medeiros','Vila Medeiros','N','rest',4.7,18275,'ChIJyUs_0fD1zpQRA0Ohb5WD9Ms','Comida brasileira',-23.4867547,-46.581648699999995],
+['Quintal do Espeto (Santana)','Santana','N','bar',4.7,12278,'ChIJcSpWlfb3zpQRCsKgJL3aBI8','Churrasco',-23.5018434,-46.6167818],
+['Tutto Mangiamo Cantina Italiana','Santana','N','rest',4.7,3527,'ChIJeaj1_dD3zpQR9TaVmcjBVfs','Italiano',-23.5049079,-46.6392016],
+['Jullia Pizzaria','Santana','N','pizza',4.7,3061,'ChIJN26p8TT2zpQRNUwjUsRcvoE','Pizza',-23.492752,-46.629944599999995],
+['Mobi Hamburgueria','Santana','N','lanche',4.7,2458,'ChIJm5Pbhsv3zpQR1Ed8m--ds1s','Hambúrguer',-23.4956702,-46.6346722],
+['Porco Atrevido','Parque Mandaqui','N','lanche',4.7,2170,'ChIJp9J_vVP3zpQRo_2HQHHeZQA','Hambúrguer',-23.4800073,-46.6380382],
+['Casa Do Lusa','Vila Guilherme','N','rest',4.7,1769,'ChIJk0lAjrtYzpQRW3xdZ1Kr110','Português',-23.5135027,-46.607315199999995],
+['Meime Pizzaria','Água Fria','N','pizza',4.7,1238,'ChIJwY4lt0b2zpQRTdNMEXmBh3Y','Pizza',-23.481490599999997,-46.6179248],
+['Marques Hamburguer','Santana','N','lanche',4.6,11300,'ChIJEyape9D3zpQRqvrahzLve7M','Hambúrguer',-23.504206099999998,-46.639752800000004],
+['Confeitaria Paris','Água Fria','N','cafe',4.6,8815,'ChIJ1xOO80H2zpQR-i_E3u0yjiI','Padaria',-23.479566199999997,-46.6140459],
+['Luiz Fernandes Bar','Mandaqui','N','bar',4.6,7212,'ChIJ26F_ILX3zpQRpg7bC96z82I','',-23.488153399999998,-46.632915399999995],
+['Vila do Samba','Casa Verde','N','bar',4.6,6544,'ChIJTdpP_eP3zpQR3fcNpIBhpCE','Música ao vivo',-23.513339800000004,-46.6559843],
+['Caetano\'s Bar','Mandaqui','N','pub',4.6,5495,'ChIJm57FD7H3zpQRfkel9qMKcCk','',-23.4839579,-46.6363494],
+['O Pasquim Bar e Prosa ZN','Casa Verde','N','bar',4.6,4037,'ChIJU9l-4XX3zpQRhu56xJbdLyA','',-23.513663299999997,-46.653911099999995],
+['Villa Caetano\'s Bar','Imirim','N','bar',4.6,3697,'ChIJfxo8k6j3zpQRgpRzve5il5k','',-23.4835358,-46.6357713],
+['Lassù Rooftop','Santana','N','rooftop',4.6,3650,'ChIJRaFStX_3zpQRThV2HlXqcU4','Salão giratório com vista da cidade',-23.498739600000004,-46.624764],
+['Pizzaria Marcoluccio','Santana','N','pizza',4.6,3072,'ChIJPVLySdD3zpQRsYFWszqdo1I','Pizza',-23.5035591,-46.6396702],
+['Panetteria ZN','Mandaqui','N','cafe',4.5,17189,'ChIJwz0KaLr3zpQRnuyw_RwRsS0','Padaria',-23.4870606,-46.64257],
+['Pilequinhos Vila Maria','Vila Maria','N','bar',4.5,4148,'ChIJ2TcEZjZfzpQRUKbk2e2-R8o','Comida brasileira',-23.514623999999998,-46.587654500000006],
+['Prainha Village','Vila Maria','N','bar',4.5,2959,'ChIJkTHUozRfzpQRmAStFi0a41w','',-23.518998,-46.5922997],
+['Bar do Zinho','Vila Maria','N','bar',4.5,2201,'ChIJSc1X3DNfzpQRkyHGb8CMYrk','',-23.5194562,-46.5888481]
+];
+const DT=[["MASP", "Bela Vista", "C", "ponto", 4.7, 113081, "ChIJH3frsc5ZzpQRoU10aab2BOk", "Vão livre famoso e acervo com Van Gogh e Tarsila. Terça é grátis, reserve online.", -23.561414, -46.6558819], ["Parque Ibirapuera", "Vila Mariana", "S", "ponto", 4.8, 298188, "ChIJ0RGdBvFZzpQRQeWcrwlhk8s", "O parque mais famoso da cidade. Vá de manhã e emende num museu lá dentro.", -23.5859595, -46.6584346], ["Mercado Municipal (Mercadão)", "Centro", "C", "ponto", 4.5, 204289, "ChIJBQICYYxfzpQR9P4GxnTkmgA", "Vitrais lindos, frutas e o sanduíche de mortadela. Fecha às 18h.", -23.5420217, -46.6294111], ["Catedral da Sé", "Sé", "C", "ponto", 4.7, 31511, "ChIJ8e6ysqtZzpQR9QNBpGcus_0", "Neogótica e imensa. Vá de dia: o entorno fica pesado à noite.", -23.5512802, -46.6343427], ["Beco do Batman", "Vila Madalena", "O", "ponto", 4.6, 34708, "ChIJuaW2WFhXzpQRIv9DYGOpscU", "Grafite a céu aberto. Domingo cedo tem menos gente para foto.", -23.5566009, -46.686579], ["Theatro Municipal", "República", "C", "ponto", 4.8, 35186, "ChIJi6GKOxFWzpQRHk7k7_d5Wyc", "Inspirado na Ópera de Paris. Tem visita guiada e ingressos baratos.", -23.5452348, -46.638615], ["Pinacoteca", "Luz", "C", "ponto", 4.8, 42003, "ChIJ52h-6FhYzpQRASMhc4Xaw9w", "Arte brasileira num prédio do século XIX. Sábado é grátis.", -23.5343612, -46.633676], ["Museu do Ipiranga", "Ipiranga", "S", "ponto", 4.8, 40128, "ChIJI2BHUOZbzpQRsQU4bg45Myw", "Restaurado e enorme. Reserve umas 3 horas e veja os jardins na frente.", -23.585578, -46.609679], ["Museu do Futebol", "Pacaembu", "C", "ponto", 4.7, 18810, "ChIJf7Cs2iVYzpQRzp6ZfOjJ3s8", "Dentro do estádio do Pacaembu. Bem interativo.", -23.5475335, -46.665287], ["Museu da Língua Portuguesa", "Luz", "C", "ponto", 4.8, 13980, "ChIJr5iG4FhYzpQROA5gWJ_4xIY", "Na Estação da Luz. Terça é grátis.", -23.5349671, -46.6351641], ["Museu Catavento", "Parque Dom Pedro II", "C", "ponto", 4.8, 37668, "ChIJq7WXZf5YzpQRguKUxFINMrU", "Museu de ciência para mexer em tudo. Terça é grátis.", -23.5444078, -46.6273522], ["Museu Afro Brasil", "Ibirapuera", "S", "ponto", 4.8, 11280, "ChIJo2Ygwe9ZzpQRD-ge7J12tnk", "Dentro do Ibirapuera. Quarta é grátis.", -23.5837837, -46.6591203], ["Japan House", "Paulista", "C", "ponto", 4.6, 32231, "ChIJWYe-J5ZZzpQRbU72xODWK2Q", "Entrada grátis, exposições, loja e café japonês.", -23.5705, -46.6446], ["IMS Paulista", "Paulista", "C", "ponto", 4.8, 17659, "ChIJWYzAbC1YzpQRzesSk6ZunoM", "Fotografia, biblioteca e vista da Paulista. Quase tudo grátis.", -23.5561618, -46.6620674], ["Instituto Tomie Ohtake", "Pinheiros", "O", "ponto", 4.7, 12840, "ChIJ_fwqdrRZzpQRqw5uxa4fjJU", "Arte contemporânea grátis num prédio que já vale a foto.", -23.5611041, -46.6942455], ["Mosteiro de São Bento", "Centro", "C", "ponto", 4.8, 13320, "ChIJI6ffzVVYzpQRdzbiGGR5XAE", "Missa com canto gregoriano de manhã. Os monges vendem pães e bolos.", -23.5435486, -46.6339987], ["Pateo do Collegio", "Centro", "C", "ponto", 4.5, 2803, "ChIJXa9ptqpZzpQR55m_SHVeD7g", "Onde a cidade nasceu, em 1554.", -23.5479871, -46.6326193], ["Monumento às Bandeiras", "Ibirapuera", "S", "ponto", 4.7, 5923, "ChIJYT8XJ-ZZzpQRPuyPkrgll2s", "A foto clássica. Vá no fim da tarde de dia de sol.", -23.5800191, -46.660707], ["Jardim Botânico", "Água Funda", "S", "ponto", 4.7, 23682, "ChIJN5-5AyJbzpQRvFLy1MhRJOA", "Trilha na Mata Atlântica e macaquinhos. Dá para combinar com o Zoo.", -23.6393149, -46.6273106], ["Parque Villa-Lobos", "Alto de Pinheiros", "O", "ponto", 4.6, 116715, "ChIJfV4al_pWzpQR0a3ayQ6Oa28", "Para correr, pedalar e fazer piquenique. A Roda Rico fica do lado.", -23.5463088, -46.7253758], ["Centro Cultural São Paulo", "Paraíso", "C", "ponto", 4.7, 7823, "ChIJq6qqS5hZzpQR1_CuoXYKR44", "Grátis: biblioteca, dança, xadrez e jardim no teto.", -23.5711135, -46.6401295], ["Terraço Itália", "Centro", "C", "vista", 4.5, 14101, "ChIJz36TCeJZzpQR4vkgCNah0Dw", "No 41º andar. Dá para subir só para o drink no fim da tarde.", -23.5455222, -46.643738899999995], ["Farol Santander", "Centro", "C", "vista", 4.7, 25989, "ChIJjZSaAFVYzpQRqbZibyo8INE", "Mirante no topo do antigo prédio do Banespa, com café lá em cima.", -23.545691, -46.6340306], ["Mirante Sesc Paulista", "Paulista", "C", "vista", 4.8, 6656, "ChIJn9VUta1ZzpQRgKZ6xySXhKI", "Mirante grátis no 17º andar. Reserve o horário no app do Sesc.", -23.570617, -46.6454968], ["Edifício Copan", "Centro", "C", "vista", 4.7, 1651, "ChIJbRkZpE5YzpQR4EW3JWjAamQ", "Prédio do Niemeyer. O terraço abre em visitas agendadas.", -23.5466147, -46.6448513], ["Edifício Martinelli", "Centro", "C", "vista", 4.5, 6653, "ChIJR-xbV1RYzpQRrGvdqdDb9s8", "O primeiro arranha-céu da cidade. O terraço abre em visitas e festas.", -23.5455906, -46.6350075], ["Roda Rico", "Vila Hamburguesa", "O", "vista", 4.5, 3056, "ChIJQ4dZfGdXzpQRpXOfEITPizU", "Roda-gigante com ar-condicionado e som do seu celular na cabine.", -23.5464795, -46.7308724], ["Mirante 9 de Julho", "Bela Vista", "C", "vista", 4.4, 7230, "ChIJr7EDVclZzpQRDAKnEOvWLKo", "Café e cerveja na escadaria olhando a avenida, atrás do MASP.", -23.5608109, -46.6553649], ["Skye (Hotel Unique)", "Jardim Paulista", "O", "vista", 4.6, 5863, "ChIJpUToQOFZzpQR44DnWaMFgO4", "Piscina vermelha e drinks no topo do hotel em forma de barco.", -23.5818501, -46.6670647], ["300 Sky Bar", "Vila Olímpia", "O", "vista", 4.6, 1232, "ChIJW92zMKxXzpQRELiWyIxxKYM", "18º andar com DJ e vista da Faria Lima. Confira a entrada antes.", -23.5957546, -46.6790184], ["Baleia Rooftop", "Itaim Bibi", "O", "vista", 4.5, 1297, "ChIJTW_tzUpXzpQRdEDfyraJKzs", "Rooftop badalado no Itaim, bom para o pôr do sol.", -23.589914, -46.6827333], ["Cora", "Vila Buarque", "C", "vista", 4.3, 661, "ChIJpb7JJZBZzpQRQrHP-vOYNco", "Rooftop no 6º andar, pratos para dividir e vinho natural.", -23.5448635, -46.648004], ["Abaru", "Shopping Light", "C", "vista", 4.2, 85, "ChIJLyA1w8hZzpQRI2OtORxOp4s", "Terraço do Shopping Light, de frente para o Theatro Municipal.", -23.5466528, -46.638548], ["Sesc 24 de Maio", "República", "C", "vista", 4.7, 34630, "ChIJjXUDvFFYzpQR4VCn-rQA0t4", "Prédio lindo do Paulo Mendes da Rocha, com piscina no topo para credenciados.", -23.5441822, -46.6399392], ["Tokyo", "Vila Buarque", "C", "noite", 4.2, 11142, "ChIJ9_ipJRJZzpQRwlcdAYcQvms", "Karaokê, pista e rooftop. Chegue antes das 19h para fugir da fila.", -23.5453951, -46.6451176], ["Riviera Bar", "Paulista", "C", "noite", 4.4, 5740, "ChIJN_LQqy1YzpQR3mFpG_XHWDs", "Bar clássico na esquina da Paulista com a Consolação, aberto 24h.", -23.5552717, -46.6630382], ["Tan Tan", "Pinheiros", "O", "noite", 4.5, 2726, "ChIJkzzWB55XzpQRiqS5LxkAxrU", "Lámen e coquetel. Já entrou na lista dos 50 melhores bares do mundo.", -23.5651726, -46.6852132], ["Bar Astor e SubAstor", "Vila Madalena", "O", "noite", 4.5, 4005, "ChIJ2TYBr75XzpQRyCiib0FIvtE", "Desça a escada: o SubAstor é o bar escondido embaixo.", -23.5540631, -46.6942788], ["Guilhotina", "Pinheiros", "O", "noite", 4.4, 1197, "ChIJd2lJqbpXzpQRINgXJ9Zw-nM", "Coquetelaria conhecida que enche rápido.", -23.5606986, -46.6993356], ["Fifty Fifty", "Pinheiros", "O", "noite", 4.7, 138, "ChIJI-GEOABXzpQRFt8ER3RxVus", "Bar pequeno de coquetel, premiado pelos bartenders.", -23.5600392, -46.6926066], ["Fel", "Copan", "C", "noite", 4.4, 773, "ChIJSyrUKk5YzpQRcWOdocAvXCY", "Drinks clássicos esquecidos, no térreo do Copan.", -23.5464396, -46.6441241], ["Ó do Borogodó", "Pinheiros", "O", "noite", 4.5, 1330, "ChIJQ_AHQJlXzpQRF2ykL7FXB94", "Samba ao vivo até tarde, pequeno e lotado.", -23.5601387, -46.6862831], ["Blue Note", "Paulista", "C", "noite", 4.5, 6163, "ChIJT0fC-CVZzpQRJi4LDrvo3Ps", "Jazz ao vivo na Paulista. Domingo tem brunch com banda.", -23.5585763, -46.6599924], ["Bourbon Street", "Moema", "S", "noite", 4.7, 5439, "ChIJS4XuOgpazpQR84vpvrjCwkM", "Casa de jazz e blues histórica. Tem couvert.", -23.6126576, -46.668912], ["Casa de Francisca", "Sé", "C", "noite", 4.7, 5908, "ChIJ_24wa8FZzpQR2qtTCwBXdcM", "Shows pequenos num casarão dos anos 1920.", -23.5488291, -46.6348671], ["Bar Veloso", "Vila Mariana", "S", "noite", 4.5, 14240, "ChIJ9e0c7IBZzpQRt0BdDRjIZ_U", "Coxinha famosa e caipirinha de fruta. Quase sempre tem fila.", -23.5851695, -46.6351592], ["Pirajá", "Pinheiros", "O", "noite", 4.3, 5877, "ChIJ_xP8MbtXzpQRhlpbUMMMeMc", "Boteco com cara de Rio. Feijoada no sábado.", -23.5599955, -46.696441], ["Posto 6", "Vila Madalena", "O", "noite", 4.4, 2705, "ChIJGeIAzKJXzpQRoWUQ2TDYrbg", "No miolo dos bares da Vila, com música ao vivo.", -23.5585895, -46.6912662], ["Cervejaria Nacional", "Pinheiros", "O", "noite", 4.5, 2773, "ChIJVVXpz6FXzpQRMgwx53E6t-M", "Cerveja feita ali mesmo. Peça a degustação.", -23.5646937, -46.6906198], ["Bar Original", "Moema", "S", "noite", 4.4, 2795, "ChIJpxoM16pQzpQRTKYeucd9Yjk", "Chope e petisco de boteco clássico.", -23.5998933, -46.6727509], ["Padaria Bella Paulista", "Cerqueira César", "O", "manha", 4.5, 57856, "ChIJPZ_iuTJYzpQRxC3-CJjKL9g", "Aberta 24h com buffet de café da manhã. Fim de semana tem fila.", -23.5561273, -46.6601218], ["Galeria dos Pães", "Jardim América", "O", "manha", 4.4, 21724, "ChIJyRb7ENZZzpQR2QbqPYdsNL4", "Padaria 24h com buffet de café e de sopas.", -23.5660268, -46.669853], ["Cepam", "Vila Prudente", "L", "manha", 4.6, 47117, "ChIJeTjLuW5czpQRHIppkUnGYVA", "Padaria gigante, com estacionamento e opção de tudo.", -23.5922312, -46.579376], ["Padaria Santa Tereza", "Centro", "C", "manha", 4.4, 7255, "ChIJDXcY5Et7zpQR3PsmiWfwZF0", "Padaria antiga do centro. No 2º andar dá para ver a Sé.", -23.5523907, -46.6349751], ["Z Deli", "Vila Buarque", "C", "manha", 4.4, 6455, "ChIJHUPQJU9YzpQREEI1h-ij_24", "Brunch de bagel e pastrami, com refil de café.", -23.5446214, -46.6456894], ["Joya Boulangerie", "Pinheiros", "O", "manha", 4.5, 465, "ChIJZbUCbg1XzpQRxqHTVvCZYPo", "Croissant e doces bonitos para foto.", -23.5554682, -46.691773], ["Coffee Lab", "Vila Madalena", "O", "manha", 4.5, 5720, "ChIJMx_GCb1XzpQR0HcKUeEoCxk", "Café especial com o preparo na sua frente.", -23.5568253, -46.6876584], ["Café Martinelli", "Centro", "C", "manha", 4.5, 522, "ChIJQRsiQlRYzpQRCkklxqTT76E", "Cafezinho dentro do Martinelli. Fecha no fim de semana.", -23.5453081, -46.6354326], ["A Casa do Porco", "República", "C", "comida", 4.4, 15326, "ChIJK76a5E5YzpQRCoY7nm1M3-k", "Um dos restaurantes mais famosos do país. Menu degustação de porco.", -23.5449136, -46.6447336], ["Hocca Bar", "Mercadão", "C", "comida", 4.2, 1909, "ChIJMziy0_hYzpQRuGahR8G4KWk", "O sanduíche de mortadela gigante e o pastel de bacalhau.", -23.541766, -46.6293938], ["Ponto Chic", "Largo do Paissandu", "C", "comida", 4.4, 3761, "ChIJw8A9BFFYzpQRyf3Mmt8uwq4", "Onde nasceu o bauru.", -23.5428814, -46.6388295], ["Bar da Dona Onça", "Copan", "C", "comida", 4.4, 10790, "ChIJEyOtjU5YzpQRJi-Cf-QbjYU", "Comida de boteco caprichada no Copan. Rabada e caipirinha.", -23.5465084, -46.6445317], ["Carlino", "Vila Buarque", "C", "comida", 4.6, 925, "ChIJD6Xlx05YzpQR8GrPocHY85w", "O restaurante italiano mais antigo da cidade. Só no almoço.", -23.546096, -46.6457737], ["Bráz Pizzaria", "Higienópolis", "C", "comida", 4.6, 4763, "ChIJgQ-a7DBYzpQRSfAqtCWg3vY", "Pizza paulistana clássica.", -23.5479081, -46.6576246], ["Pizzaria Speranza", "Bixiga", "C", "comida", 4.6, 7209, "ChIJjemGA7pZzpQRam_FLtCMtwQ", "Pizzaria tradicional do Bixiga. Peça a margherita especial.", -23.56216, -46.6461624], ["Cantina Roperto", "Bixiga", "C", "comida", 4.4, 6352, "ChIJl73IMrFZzpQRXwJw003DfUQ", "Cantina do Bixiga com música ao vivo. Prato grande serve dois.", -23.5587913, -46.6466368], ["Castelões", "Brás", "L", "comida", 4.2, 1936, "ChIJ7exTRB1ZzpQRLmbneEGDMrk", "Pizzaria de 1924. Pizza só à noite e pagamento em dinheiro ou Pix.", -23.5444475, -46.6214891], ["Bolinha", "Jardim Europa", "O", "comida", 4.4, 2266, "ChIJfUd9M29XzpQRXVbYNG3rM00", "Feijoada famosa, servida à vontade.", -23.578648, -46.6814775], ["Bacio di Latte", "Oscar Freire", "O", "comida", 4.7, 2259, "ChIJZZM-gtBZzpQRN4fHq3VBZSc", "Gelato famoso. Peça o sabor da casa.", -23.5676835, -46.663533], ["Galeria do Rock", "República", "C", "exp", 4.5, 102464, "ChIJw5v_nFFYzpQRcRm-UHFepWo", "Lojas de rock, skate, tatuagem e discos. Fecha domingo.", -23.5439824, -46.6389148], ["Sesc Pompeia", "Pompeia", "O", "exp", 4.8, 31407, "ChIJecQcuAn4zpQRzOLBRQFiNb8", "Obra da Lina Bo Bardi com show, exposição e comida barata.", -23.5261111, -46.6833333], ["Centro de Tradições Nordestinas", "Limão", "N", "exp", 4.6, 60421, "ChIJIaMYjRn4zpQRwWR2PWHubik", "Forró, show e comida nordestina no fim de semana.", -23.5102199, -46.6788141], ["Aquário de São Paulo", "Ipiranga", "S", "exp", 4.6, 51540, "ChIJqy5LJsJbzpQRUNcwe0n37dw", "Bem maior do que parece. Segunda o ingresso é mais barato.", -23.5933082, -46.6140454], ["Cidade Matarazzo", "Bela Vista", "C", "exp", 4.6, 1209, "ChIJSUWawfpZzpQRp-T7FoWrWi8", "Complexo do Rosewood com lojas, arte e restaurantes.", -23.5605516, -46.6532284], ["Rosewood São Paulo", "Bela Vista", "C", "exp", 4.7, 2973, "ChIJsbAShclZzpQRiiYQjjaTjIA", "Hotel com jardim no meio da cidade. Vale ir para um drink.", -23.5601711, -46.6527017], ["Infini Bar", "Largo do Arouche", "C", "exp", 4.5, 242, "ChIJk3sZuNBZzpQRS20-vWgbEsE", "Sala de espelhos e luzes nos fundos de um restaurante antigo.", -23.5411256, -46.645714], ["Bario Bar", "Pinheiros", "O", "exp", 4.4, 2594, "ChIJG7Rd97lXzpQRkRPRs-orliI", "Bar com pinball e fliperama.", -23.5613536, -46.6938999], ["Vassoura Quebrada", "Vila Clementino", "S", "exp", 4.3, 996, "ChIJZb87sCVbzpQRXq9O7xyYz4c", "Hamburgueria com tema de bruxos e mesas de trem.", -23.5992463, -46.6369421], ["Feira da Liberdade", "Liberdade", "C", "exp", 4.5, 159, "ChIJrfuf4pdZzpQRClhvwcCs5iY", "Fim de semana: barracas de comida asiática. Chegue antes das 11h.", -23.5571816, -46.6342744], ["Feira da Benedito Calixto", "Pinheiros", "O", "exp", 4.6, 239, "ChIJOU7tuO5XzpQRAKYY8O5IDaM", "Sábado: antiguidades, comida e chorinho na praça.", -23.5582371, -46.6807959], ["Rua 25 de Março", "Centro", "C", "exp", 4.5, 6527, "ChIJBz09Zv9YzpQRN5NOwNjCryY", "Compras baratas de tudo. Vá cedo em dia de semana e cuide do celular.", -23.5436238, -46.6325199], ["Rua Oscar Freire", "Jardins", "O", "exp", 4.7, 773, "ChIJ2YhZboBXzpQRo0qRkOyHhqM", "Rua de grifes, cafés e sorveteria para andar a pé.", -23.560524, -46.6718546]];
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const maps=r=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(r[0]+', '+r[1]+', São Paulo')+'&query_place_id='+r[6];
+const fotos=r=>'https://www.google.com/search?udm=2&q='+encodeURIComponent(r[0]+' '+r[1]+' São Paulo');
+const ig=r=>'https://www.google.com/search?q='+encodeURIComponent('site:instagram.com "'+r[0]+'" '+r[1]+' São Paulo');
+const n1=x=>x.toFixed(1).replace('.',',');
+const nk=x=>x.toLocaleString('pt-BR');
+let favs=new Set();try{favs=new Set(JSON.parse(localStorage.getItem('rolês-favs')||'[]'))}catch(e){}
+const saveF=()=>{try{localStorage.setItem('rolês-favs',JSON.stringify([...favs]))}catch(e){}};
+let st={z:'',t:'',q:'',f:false,m:'r'};
+try{Object.assign(st,JSON.parse(localStorage.getItem('rolês-filtro')||'{}'))}catch(e){}
+const saveS=()=>{try{localStorage.setItem('rolês-filtro',JSON.stringify(st))}catch(e){}};
+const $=i=>document.getElementById(i);
+const chips=(el,items,key)=>{el.innerHTML=items.map(([v,l])=>`<button class="chip" data-v="${v}" aria-pressed="${st[key]===v}">${esc(l)}</button>`).join('');el.onclick=e=>{const b=e.target.closest('.chip');if(!b)return;st[key]=b.dataset.v;saveS();draw()}};
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const ALL=[...D,...DT.filter(r=>!D.some(x=>x[6]===r[6]))];
+const code=id=>id.slice(-8);
+let shared=null;
+const readHash=()=>{const h=location.hash;shared=null;
+if(h.startsWith('#lista=')){const cs=new Set(h.slice(7).split(/[.,]/).filter(Boolean));shared=ALL.filter(r=>cs.has(code(r[6]))).map(r=>r[6]);st.f=true}
+else if(h==='#favoritos')st.f=true;else if(h==='#turista'){st.f=false;st.m='t'}else if(h==='#roles'){st.f=false;st.m='r'}};
+const src=()=>shared?ALL.filter(r=>shared.includes(r[6])):st.f?ALL.filter(r=>favs.has(r[6])):st.m==='t'?DT:D;
+const vis=()=>src().filter(r=>(!st.z||r[2]===st.z)&&(!st.t||r[3]===st.t)&&(!st.q||norm(r[0]+' '+r[1]).includes(norm(st.q))));
+
+/* Fotos com licença livre (Wikimedia Commons) */
+const PH={
+'ChIJz36TCeJZzpQR4vkgCNah0Dw':['https://upload.wikimedia.org/wikipedia/commons/thumb/4/43/Edif%C3%ADcio_It%C3%A1lia-12151.jpg/640px-Edif%C3%ADcio_It%C3%A1lia-12151.jpg','https://commons.wikimedia.org/wiki/File:Edif%C3%ADcio_It%C3%A1lia-12151.jpg','Edifício Itália'],
+'ChIJz8jGygdZzpQR3vfmGzB7zJU':['https://upload.wikimedia.org/wikipedia/commons/thumb/d/d1/Edif%C3%ADcio_Alexandre_Mackenzie_34.jpg/640px-Edif%C3%ADcio_Alexandre_Mackenzie_34.jpg','https://commons.wikimedia.org/wiki/File:Edif%C3%ADcio_Alexandre_Mackenzie_34.jpg','Prédio do Shopping Light']
+};
+/* Posts do Instagram: cole aqui para ficar fixo em qualquer aparelho, ex.: 'ChIJ...':'https://www.instagram.com/p/XXXX/' */
+const IG={};
+let igU={};try{igU=JSON.parse(localStorage.getItem('rolês-ig')||'{}')}catch(e){}
+const saveIG=()=>{try{localStorage.setItem('rolês-ig',JSON.stringify(igU))}catch(e){}};
+const igCode=u=>{const m=String(u||'').match(/instagram\.com\/(?:[\w.]+\/)?(p|reel|tv)\/([A-Za-z0-9_-]+)/);return m?[m[1]==='tv'?'p':m[1],m[2]]:null};
+const igList=id=>{const v=igU[id]??IG[id]??[];return (Array.isArray(v)?v:[v]).filter(Boolean)};
+const igOf=id=>igList(id).length;
+let openAdd=null;
+const slide=h=>`<div class="sl">${h}</div>`;
+const gal=(r,items,credit)=>`<div class="gal"><div class="gs">${items.map(slide).join('')}</div>${items.length>1?`<span class="gn">${items.length} fotos ›</span>`:''}${credit?`<div class="cr">${credit}</div>`:''}</div>`;
+const media=r=>{const id=r[6],items=[];let credit='';
+igList(id).map(igCode).filter(Boolean).forEach(ig=>items.push(`<div class="igb"><iframe loading="lazy" title="Post do Instagram de ${esc(r[0])}" src="https://www.instagram.com/${ig[0]}/${ig[1]}/embed/" scrolling="no"></iframe><a href="https://www.instagram.com/${ig[0]}/${ig[1]}/" target="_blank" rel="noopener" aria-label="Abrir o post no Instagram"></a></div>`));
+if(items.length)credit='Fotos: Instagram do lugar';
+const p=PH[id];if(p){items.push(`<img loading="lazy" alt="${esc(p[2])}" src="${p[0]}">`);credit=(credit?credit+' · ':'')+`Foto: <a href="${p[1]}" target="_blank" rel="noopener">Wikimedia Commons</a> (autor e licença no link)`}
+return items.length?gal(r,items,credit):''};
+const addBox=r=>openAdd===r[6]?`<form class="addf" data-id="${r[6]}"><input type="url" id="igin" placeholder="Cole o link de um post do Instagram do lugar" aria-label="Link do post do Instagram"><button class="ok" type="submit">Adicionar</button>${igOf(r[6])?'<button type="button" class="rm">Apagar fotos</button>':''}<button type="button" class="cx">Fechar</button><p>No Instagram, abra um post do perfil do lugar, toque em ⋯ e em "Copiar link". Dá para adicionar vários posts e montar a galeria.</p></form>`:'';
+const ph1=(r,t,m)=>`<a class="th" href="${m}" target="_blank" rel="noopener" style="--g:${t[1]};color:${t[1]}" aria-label="Abrir ${esc(r[0])} no Maps">${sv(ic[r[3]])}</a>`;
+const row=r=>{const t=TY[r[3]],f=favs.has(r[6]),m=maps(r),md=media(r);return `<li class="it${md?' hm':''}" data-id="${r[6]}">${md||`<div class="ph${GOOGLE_KEY?'':' one'}">${ph1(r,t,m)}${GOOGLE_KEY?ph1(r,t,m):''}</div>`}<div class="in"><h2 class="nm"><a href="${m}" target="_blank" rel="noopener">${esc(r[0])}</a></h2><div class="meta"><span class="st">★ ${n1(r[4])}</span><span>${nk(r[5])} avaliações${r[5]<100?' · poucas':''}</span><span>${esc(t[0])}</span><span>${esc(r[1])} · ${esc(Z[r[2]])}</span></div>${r[7]?`<div class="tip">${esc(r[7])}</div>`:''}</div><div class="ac"><button class="b ht" data-id="${r[6]}" aria-pressed="${f}" aria-label="Favoritar ${esc(r[0])}">${sv(heart,f?'currentColor':'none')}</button><a class="b ft" href="${fotos(r)}" target="_blank" rel="noopener" aria-label="Fotos de ${esc(r[0])} no Google Imagens">${sv(imI)}<span>Fotos</span></a><a class="b" href="${ig(r)}" target="_blank" rel="noopener" aria-label="Instagram de ${esc(r[0])}">${sv(igI)}</a><button class="b pin" data-pin="${r[6]}" aria-label="Ver ${esc(r[0])} no mapa">Mapa</button><a class="b mp" href="${m}" target="_blank" rel="noopener">Maps</a><button class="b pin addb" data-add="${r[6]}" aria-label="Adicionar foto do Instagram de ${esc(r[0])}">${igOf(r[6])?'+ Foto ('+igOf(r[6])+')':'+ Foto'}</button></div>${addBox(r)}</li>`};
+
+const byId=Object.fromEntries(ALL.map(r=>[r[6],r]));
+/* Fotos do Google (Places API New). Busca só quando a linha aparece na tela e guarda o resultado no navegador. */
+let pc={};try{pc=JSON.parse(localStorage.getItem('rolês-fotos6')||'{}')}catch(e){}
+const savePC=()=>{try{localStorage.setItem('rolês-fotos6',JSON.stringify(pc))}catch(e){}};
+const fill=(li,ps)=>{const box=li.querySelector('.ph');if(!box||!ps||!ps.length)return;const r=byId[li.dataset.id],m=maps(r);
+const imgs=ps.slice(0,6).map(p=>`<a href="${m}" target="_blank" rel="noopener" class="sl"><img loading="lazy" alt="Foto de ${esc(r[0])}" src="https://places.googleapis.com/v1/${encodeURI(p.n)}/media?maxWidthPx=400&key=${GOOGLE_KEY}"></a>`).join('');
+const au=[...new Set(ps.slice(0,6).flatMap(p=>p.a.map(x=>x.d)))].filter(Boolean).map(d=>ps.flatMap(p=>p.a).find(x=>x.d===d));const au0=0;//.filter(Boolean);
+box.classList.remove('ph','one');box.classList.add('gal');li.classList.add('hm');box.innerHTML=`<div class="gs">${imgs}</div>${ps.length>1?`<span class="gn">${ps.length} fotos ›</span>`:''}`+`<div class="cr">Fotos: Google${au.length?' · '+au.map(x=>x.u?`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.d)}</a>`:esc(x.d)).join(', '):''}</div>`};
+const load=async li=>{const id=li.dataset.id;if(pc[id]){fill(li,pc[id]);return}
+try{const res=await fetch(`https://places.googleapis.com/v1/places/${id}?fields=photos&key=${GOOGLE_KEY}`);if(!res.ok)return;const j=await res.json();
+pc[id]=(j.photos||[]).slice(0,6).map(p=>({n:p.name,a:(p.authorAttributions||[]).map(x=>({d:x.displayName,u:x.uri}))}));savePC();fill(li,pc[id])}catch(e){}};
+const io=GOOGLE_KEY&&'IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);load(e.target)}}),{rootMargin:'300px'}):null;
+/* Mapa */
+let map=null,layer=null,mk={};
+const initMap=()=>{if(!window.L){$('mapwrap').hidden=true;return}if(map)return;map=L.map('map',{scrollWheelZoom:false,zoomControl:true}).setView([-23.535,-46.58],11);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:19,subdomains:'abcd',attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'}).addTo(map);layer=L.layerGroup().addTo(map)};
+const drawMap=v=>{initMap();if(!map)return;layer.clearLayers();mk={};v.forEach(r=>{const t=TY[r[3]],f=favs.has(r[6]);
+const c=L.circleMarker([r[8],r[9]],{radius:f?9:7,color:f?'#fff':'#000',weight:f?2.5:1.5,fillColor:t[1],fillOpacity:.95}).bindPopup(`<b>${esc(r[0])}</b>${esc(t[0])} · ${esc(r[1])}<br>★ ${n1(r[4])} · <a href="${maps(r)}" target="_blank" rel="noopener">abrir no Maps</a>`);c.addTo(layer);mk[r[6]]=c});
+if(v.length)map.fitBounds(L.latLngBounds(v.map(r=>[r[8],r[9]])),{padding:[24,24],maxZoom:15})};
+const draw=()=>{
+const base=src(),zs=Object.keys(Z).filter(k=>base.some(r=>r[2]===k)),ts=Object.keys(TY).filter(k=>base.some(r=>r[3]===k));
+if(st.z&&!zs.includes(st.z))st.z='';if(st.t&&!ts.includes(st.t))st.t='';
+chips($('zonas'),[['','Todas'],...zs.map(k=>[k,Z[k]])],'z');
+chips($('tipos'),[['','Tudo'],...ts.map(k=>[k,TY[k][0]])],'t');
+$('tAll').setAttribute('aria-selected',!st.f&&st.m!=='t');$('tTur').setAttribute('aria-selected',!st.f&&st.m==='t');$('tFav').setAttribute('aria-selected',!!st.f);$('fc').textContent=favs.size;
+const sh=$('shr');
+if(shared){const novos=shared.filter(id=>!favs.has(id)).length;sh.hidden=false;sh.innerHTML=`<b>Lista que te mandaram · ${shared.length} lugar${shared.length===1?'':'es'}</b><div>${novos?`<button class="sb ok" id="shSave">Salvar ${novos} nos meus favoritos</button>`:'<span class="sm">Já estão todos nos seus favoritos.</span>'}<button class="sb" id="shOut">Ver o site todo</button></div>`}
+else if(st.f&&favs.size){sh.hidden=false;sh.innerHTML=`<b>Mande seus favoritos para alguém</b><div><button class="sb ok" id="shGo">Copiar link dos ${favs.size} favoritos</button></div>`}
+else sh.hidden=true;
+$('empty').innerHTML=st.f&&!shared&&!favs.size?'<b>Nenhum favorito ainda</b>Toque no coração de um lugar para salvar ele aqui.':'Nada com esses filtros.';
+const v=vis();$('list').innerHTML=v.map(row).join('');$('empty').hidden=v.length>0;
+drawMap(v);if(io)document.querySelectorAll('#list .it:not(.hm)').forEach(li=>{pc[li.dataset.id]?fill(li,pc[li.dataset.id]):io.observe(li)});
+$('count').textContent=`${v.length} de ${base.length} lugares${shared?' na lista':''} · ${favs.size} favorito${favs.size===1?'':'s'}`;
+};
+const shareLink=()=>location.origin+location.pathname+'#lista='+[...favs].filter(id=>byId[id]).map(code).join('.');
+$('shr').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+if(b.id==='shSave'){shared.forEach(id=>favs.add(id));saveF();draw();return}
+if(b.id==='shOut'){shared=null;st.f=false;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}draw();return}
+if(b.id==='shGo'){const u=shareLink();
+if(navigator.share){try{await navigator.share({title:'Meus rolês favoritos em SP',url:u});return}catch(err){if(err&&err.name==='AbortError')return}}
+try{await navigator.clipboard.writeText(u);b.textContent='Link copiado! Cole no WhatsApp'}catch(err){prompt('Copie o link:',u)}}});
+$('q').value=st.q||'';
+$('q').addEventListener('input',e=>{st.q=e.target.value;saveS();draw()});
+const tab=(f,m)=>{shared=null;st.f=f;if(m)st.m=m;st.z='';st.t='';saveS();try{history.replaceState(null,'',f?'#favoritos':st.m==='t'?'#turista':location.pathname+location.search)}catch(e){}draw();scrollTo({top:document.querySelector('.bar').offsetTop,behavior:'smooth'})};
+$('tAll').addEventListener('click',()=>tab(false,'r'));$('tTur').addEventListener('click',()=>tab(false,'t'));$('tFav').addEventListener('click',()=>tab(true));
+readHash();
+addEventListener('hashchange',()=>{readHash();draw()});
+$('list').addEventListener('submit',e=>{const f=e.target.closest('.addf');if(!f)return;e.preventDefault();const v=f.querySelector('input').value.trim();if(v&&!igCode(v)){f.querySelector('p').textContent='Esse link não parece ser de um post do Instagram. Ele precisa ter /p/ ou /reel/.';return}if(v){const id=f.dataset.id;igU[id]=[...igList(id).filter(x=>x!==v),v];saveIG()}draw();const i=document.getElementById('igin');if(i)i.focus()});
+$('list').addEventListener('click',e=>{const a=e.target.closest('.addb');if(a){openAdd=openAdd===a.dataset.add?null:a.dataset.add;draw();const i=document.getElementById('igin');if(i)i.focus();return}
+if(e.target.closest('.addf .cx')){openAdd=null;draw();return}
+const rm=e.target.closest('.addf .rm');if(rm){delete igU[rm.closest('.addf').dataset.id];saveIG();openAdd=null;draw();return}
+const p=e.target.closest('.pin');if(p&&map&&mk[p.dataset.pin]){const r=byId[p.dataset.pin];map.setView([r[8],r[9]],16);mk[p.dataset.pin].openPopup();$('mapwrap').scrollIntoView({behavior:'smooth',block:'start'});return}
+const b=e.target.closest('.ht');if(!b)return;const id=b.dataset.id;favs.has(id)?favs.delete(id):favs.add(id);saveF();draw();const fc=$('fc');fc.classList.add('pop');setTimeout(()=>fc.classList.remove('pop'),200)});
+addEventListener('claude:export',e=>e.detail.setRows('#list',ALL.map(r=>({Nome:r[0],Bairro:r[1],Zona:Z[r[2]],Tipo:TY[r[3]][0],Nota:n1(r[4]),'Avaliações':r[5],Dica:r[7],Favorito:favs.has(r[6])?'sim':'',Maps:maps(r),Instagram:ig(r),Fotos:fotos(r)}))));
+$('cp').addEventListener('click',async()=>{const t='const IG='+JSON.stringify({...IG,...igU},null,1)+';';try{await navigator.clipboard.writeText(t);$('cp').textContent='Copiado! Cole no lugar de const IG={}; no arquivo'}catch(e){$('cp').textContent='Não consegui copiar neste navegador'}});
+draw();
+}
+</script>
+</body>
+</html>
