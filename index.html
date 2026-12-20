@@ -66,6 +66,7 @@ h1{font-size:clamp(38px,12.4vw,84px);line-height:.94;font-weight:600;font-stretc
 #q{width:100%;height:56px;border-radius:99px;border:1px solid var(--line);background:var(--glass2);padding:0 20px 0 48px;font-size:17px;-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);-webkit-appearance:none;appearance:none}
 #q::placeholder{color:rgba(255,255,255,.75)}
 
+.mini{display:none}
 /* Filtros */
 .bar{position:sticky;top:0;z-index:20;padding:calc(10px + env(safe-area-inset-top)) 0 10px}
 .bar::before{content:"";position:absolute;inset:0 0 -18px;pointer-events:none;opacity:0;transition:opacity .25s;background:rgba(5,7,13,.6);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);-webkit-mask-image:linear-gradient(#000 68%,transparent);mask-image:linear-gradient(#000 68%,transparent)}
@@ -185,17 +186,25 @@ footer .wrap>div{max-width:80ch}
 .row{flex-wrap:wrap}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-@media(prefers-reduced-transparency:reduce){.nav,#q,.where,#mapx{background:#141824;-webkit-backdrop-filter:none;backdrop-filter:none}.bar::before{background:#0a0d16}.amb::after{background:rgba(5,7,13,.92)}}
+@media(prefers-reduced-transparency:reduce){.nav,#q,.where,#mapx{background:#141824;-webkit-backdrop-filter:none;backdrop-filter:none}.bar::before{background:#0a0d16}.frame::before{background:var(--bg)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}.amb::after{background:rgba(5,7,13,.92)}}
 /* Hero no celular: foto de ponta a ponta em cima e painel com todos os textos embaixo */
 @media(max-width:859px){
 .amb{display:none}
 .hero{--h:clamp(300px,52svh,500px);padding-top:0}
 .frame{margin:0 -16px;padding:calc(var(--h) - 10px) 16px 4px;min-height:0;border:0;border-radius:0;background:none;overflow:visible;justify-content:flex-start}
-.slides{inset:0 0 auto;height:var(--h);z-index:-2}
+.slides{inset:0 0 auto;height:calc(var(--h) + 90px);z-index:-2;-webkit-mask-image:linear-gradient(#000 calc(100% - 120px),transparent);mask-image:linear-gradient(#000 calc(100% - 120px),transparent)}
 .slides::after{background:linear-gradient(rgba(5,7,13,.38),transparent 26%)}
-.frame::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:calc(var(--h) - 34px);bottom:-1px;border-radius:34px 34px 0 0;background:var(--bg);box-shadow:inset 0 1px rgba(255,255,255,.2)}
+.frame::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:calc(var(--h) - 34px);bottom:-1px;border-radius:34px 34px 0 0;background:linear-gradient(rgba(7,9,15,.3),rgba(7,9,15,.62) 60px,var(--bg) 140px);-webkit-backdrop-filter:blur(22px) saturate(1.2);backdrop-filter:blur(22px) saturate(1.2);box-shadow:inset 0 1px rgba(255,255,255,.28)}
 .where{background:var(--glass2);border-color:var(--line);-webkit-backdrop-filter:none;backdrop-filter:none}
 .dots{top:calc(10px + env(safe-area-inset-top))}
+/* Mapinha sobre a foto: toque abre o mapa crescendo a partir dele */
+.mini{display:block;position:absolute;right:16px;top:calc(var(--h) - 34px - 16px - 148px);width:124px;height:148px;padding:0;border-radius:26px;overflow:hidden;border:1px solid rgba(255,255,255,.34);background:rgba(7,9,15,.8);box-shadow:0 10px 28px rgba(0,0,0,.4)}
+.mini svg.z{position:absolute;inset:0;width:100%;height:100%}
+.mini span{position:absolute;left:12px;bottom:9px;font-size:14px;font-weight:600;text-shadow:0 0 5px #07090f,0 0 9px #07090f}
+.mini svg.x{position:absolute;right:10px;bottom:10px;width:18px;height:18px;filter:drop-shadow(0 0 4px #07090f)}
+.mini:active{transform:scale(.96)}
+#mapwrap{clip-path:inset(var(--c,50% 50% 50% 50%) round 26px);transition:clip-path .42s cubic-bezier(.2,.8,.2,1),opacity .2s,visibility .42s}
+.map-open #mapwrap{clip-path:inset(0 round 0px)}
 }
 </style>
 </head>
@@ -205,10 +214,11 @@ footer .wrap>div{max-width:80ch}
 <div class="wrap hero">
 <div class="frame">
 <div class="slides" id="slides" aria-hidden="true"></div>
-<span class="where"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12 2.5a7.2 7.2 0 0 0-7.2 7.2c0 5.2 7.2 11.8 7.2 11.8s7.2-6.6 7.2-11.8A7.2 7.2 0 0 0 12 2.5zm0 9.8a2.6 2.6 0 1 1 0-5.2 2.6 2.6 0 0 1 0 5.2z"/></svg><span id="where">Ponte Estaiada</span></span>
+<span class="where"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12 2.5a7.2 7.2 0 0 0-7.2 7.2c0 5.2 7.2 11.8 7.2 11.8s7.2-6.6 7.2-11.8A7.2 7.2 0 0 0 12 2.5zm0 9.8a2.6 2.6 0 1 1 0-5.2 2.6 2.6 0 0 1 0 5.2z"/></svg><span id="where">Avenida Paulista</span></span>
 <h1>Rolês em SP</h1>
 <p class="lead">Onde comer, beber e passear na cidade, com as notas do Google.</p>
 <div class="dots" id="dots"></div>
+<button class="mini" id="mini" type="button" aria-label="Abrir o mapa com as zonas"></button>
 </div>
 <section id="mapwrap" aria-label="Mapa dos lugares"><div id="map"></div><button id="mapx" type="button">Fechar</button></section>
 <label class="find"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="q" type="search" placeholder="Buscar nome ou bairro" aria-label="Buscar nome ou bairro" enterkeyhint="search"></label>
@@ -596,7 +606,7 @@ ask(0);gs.addEventListener('scroll',()=>ask(Math.ceil(gs.scrollLeft/gs.clientWid
 const load=async li=>{const id=li.dataset.id;try{pc[id]??=await fetch(`https://places.googleapis.com/v1/places/${id}?fields=photos&key=${GOOGLE_KEY}`).then(r=>r.ok?r.json():{}).then(j=>(j.photos||[]).slice(0,6).map(p=>({n:p.name,a:(p.authorAttributions||[]).map(x=>({d:x.displayName,u:x.uri}))})));fill(li,pc[id])}catch(e){}};
 const io=GOOGLE_KEY&&'IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);load(e.target)}}),{rootMargin:'300px'}):null;
 /* Slides do hero: fotos em img/. O "-m" é o recorte do celular e o "-blur" é o fundo desfocado da página */
-{const SL=[['ibirapuera','Parque Ibirapuera'],['ponte-estaiada','Ponte Estaiada'],['paulista','Avenida Paulista'],['vista-do-alto','São Paulo do alto'],['noite','São Paulo à noite']];
+{const SL=[['paulista','Avenida Paulista'],['ponte-estaiada','Ponte Estaiada'],['ibirapuera','Parque Ibirapuera'],['vista-do-alto','São Paulo do alto'],['noite','São Paulo à noite']];
 const box=$('slides'),amb=$('amb'),dots=$('dots'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;let cur=-1,tm=0,auto=!still;
 dots.innerHTML=SL.map((x,i)=>`<button type="button" data-i="${i}" aria-label="Foto ${i+1}: ${x[1]}"></button>`).join('');
 const els=SL.map(([n],i)=>{const p=document.createElement('picture');p.innerHTML=`<source media="(max-width:859px)" data-s="img/${n}-m.webp"><img alt="" decoding="async" draggable="false">`;box.append(p);const a=document.createElement('i');amb.append(a);return{n,p,a}});
@@ -623,6 +633,9 @@ L.polygon([[[-20,-52],[-20,-41],[-27,-41],[-27,-52]],...Object.values(ZG).flat()
 Object.keys(ZC).forEach(k=>{const[c,at]=ZC[k];zl[k]=L.polygon(ZG[k].map(x=>[x]),{pane:'zonas',color:c,fillColor:c}).addTo(map).on('click',()=>{if(!src().some(r=>r[2]===k))return;st.z=st.z===k?'':k;saveS();draw()});
 zl[k].n=L.marker(at,{pane:'nomes',interactive:false,keyboard:false,icon:L.divIcon({className:'zn',iconSize:[0,0],html:`<span style="--z:${c}">${Z[k]}</span>`})}).addTo(map)});
 layer=L.layerGroup().addTo(map)};
+/* Mapinha do celular: as mesmas zonas em SVG, com os lugares do filtro atual */
+const px=([a,o])=>[((o+46.835)*918).toFixed(1),((-23.335-a)*1000).toFixed(1)];
+const mini=v=>{$('mini').innerHTML=`<svg class="z" viewBox="-8 -4 448 535" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${Object.keys(ZC).map(k=>`<path d="${ZG[k].map(g=>'M'+g.map(px).join('L')+'Z').join('')}" fill="${ZC[k][0]}" fill-opacity="${st.z&&st.z!==k?.1:.42}" stroke="${ZC[k][0]}" stroke-width="4" stroke-opacity="${st.z&&st.z!==k?.3:1}"/>`).join('')}${v.map(r=>{const[x,y]=px([r[8],r[9]]);return`<circle cx="${x}" cy="${y}" r="5.5" fill="#fff"/>`}).join('')}</svg><span>Mapa</span><svg class="x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg>`};
 const paintZ=()=>Object.keys(zl).forEach(k=>{const on=st.z===k,off=st.z&&!on;zl[k].setStyle({weight:on?3:1.5,opacity:off?.35:.95,fillOpacity:on?.2:off?.03:.16});if(on)zl[k].bringToFront();zl[k].n.setOpacity(off?.35:1)});
 const drawMap=v=>{initMap();if(!map)return;layer.clearLayers();mk={};paintZ();v.forEach(r=>{const t=TY[r[3]];
 const c=L.circleMarker([r[8],r[9]],{radius:favs.has(r[6])?9:7,...dot(r)}).bindPopup(`<b>${esc(r[0])}</b>${esc(t[0])} · ${esc(r[1])}<br>★ ${n1(r[4])} · <a href="${maps(r)}" target="_blank" rel="noopener">abrir no Maps</a>`);c.addTo(layer);mk[r[6]]=c});
@@ -631,7 +644,7 @@ if(b.isValid())map.fitBounds(b,{paddingTopLeft:[28,small.matches?76:28],paddingB
 const isOpen=()=>document.documentElement.classList.contains('map-open');
 const pressNav=()=>{const o=isOpen();$('tAll').setAttribute('aria-pressed',!o&&!st.f&&st.m!=='t');$('tTur').setAttribute('aria-pressed',!o&&!st.f&&st.m==='t');$('tMap').setAttribute('aria-pressed',o);$('tFav').setAttribute('aria-pressed',!o&&!!st.f)};
 const small=matchMedia('(max-width:859px)');
-const mapOpen=o=>{document.documentElement.classList.toggle('map-open',o&&small.matches);if(map){map.closePopup();map.invalidateSize()}pressNav()};
+const mapOpen=o=>{if(o){const b=$('mini').getBoundingClientRect(),seen=b.width&&b.bottom>0;$('mapwrap').style.setProperty('--c',seen?`${Math.max(b.top,0)}px ${innerWidth-b.right}px ${Math.max(innerHeight-b.bottom,0)}px ${b.left}px`:`${innerHeight-90}px 25% 20px 25%`);$('mapwrap').getBoundingClientRect()}document.documentElement.classList.toggle('map-open',o&&small.matches);if(map){map.closePopup();map.invalidateSize()}pressNav()};
 const tally=n=>{$('fc').textContent=favs.size;$('fc').hidden=!favs.size;$('count').textContent=`${n} de ${src().length} lugares${shared?' na lista':''} · ${favs.size} favorito${favs.size===1?'':'s'}`};
 const draw=()=>{
 const base=src(),zs=Object.keys(Z).filter(k=>base.some(r=>r[2]===k)),ts=Object.keys(TY).filter(k=>base.some(r=>r[3]===k));
@@ -645,7 +658,7 @@ else if(st.f&&favs.size){sh.hidden=false;sh.innerHTML=`<b>Mande seus favoritos p
 else sh.hidden=true;
 $('empty').innerHTML=st.f&&!shared&&!favs.size?'<b>Nenhum favorito ainda</b>Toque no coração de um lugar para salvar ele aqui.':'Nada com esses filtros.';
 const v=vis();$('list').innerHTML=v.map(row).join('');$('empty').hidden=v.length>0;
-drawMap(v);if(io)document.querySelectorAll('#list .it:not(.hm)').forEach(li=>{pc[li.dataset.id]?fill(li,pc[li.dataset.id]):io.observe(li)});
+drawMap(v);mini(v);if(io)document.querySelectorAll('#list .it:not(.hm)').forEach(li=>{pc[li.dataset.id]?fill(li,pc[li.dataset.id]):io.observe(li)});
 tally(v.length)};
 const shareLink=()=>location.origin+location.pathname+'#lista='+[...favs].filter(id=>byId[id]).map(code).join('.');
 $('shr').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
@@ -658,7 +671,7 @@ $('q').value=st.q||'';
 $('q').addEventListener('input',e=>{st.q=e.target.value;saveS();draw()});
 const tab=(f,m)=>{mapOpen(false);shared=null;st.f=f;if(m)st.m=m;st.z='';st.t='';saveS();try{history.replaceState(null,'',f?'#favoritos':st.m==='t'?'#turista':location.pathname+location.search)}catch(e){}draw();scrollTo({top:document.querySelector('header').offsetHeight,behavior:'smooth'})};
 $('tAll').addEventListener('click',()=>tab(false,'r'));$('tTur').addEventListener('click',()=>tab(false,'t'));$('tFav').addEventListener('click',()=>tab(true));
-$('tMap').addEventListener('click',()=>mapOpen(!isOpen()));$('mapx').addEventListener('click',()=>mapOpen(false));
+$('tMap').addEventListener('click',()=>mapOpen(!isOpen()));$('mini').addEventListener('click',()=>mapOpen(true));$('mapx').addEventListener('click',()=>mapOpen(false));
 addEventListener('keydown',e=>{if(e.key==='Escape'&&isOpen())mapOpen(false)});
 small.addEventListener('change',()=>mapOpen(false));
 readHash();
