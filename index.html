@@ -29,38 +29,40 @@ svg{display:block}
 .amb{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
 .amb i{position:absolute;inset:-12%;background-size:cover;background-position:center;filter:blur(28px) saturate(1.25);opacity:0;transition:opacity 1.4s ease}
 .amb i.on{opacity:1}
-.amb::after{content:"";position:absolute;inset:0;background:rgba(5,7,13,.66)}
+.amb::after{content:"";position:absolute;inset:0;background:rgba(5,7,13,.85)}
 
 /* Hero */
 header{position:relative}
-.slides{position:absolute;inset:0;overflow:hidden;touch-action:pan-y;-webkit-mask-image:linear-gradient(#000 52%,transparent 97%);mask-image:linear-gradient(#000 52%,transparent 97%)}
-.slides img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;filter:blur(22px);transform:scale(1.06);transition:opacity 1.2s ease,filter 1.2s ease,transform 1.6s ease;user-select:none;-webkit-user-drag:none}
-.slides img.on{opacity:1;filter:none;transform:none}
-/* Desfoque progressivo: começa do nada e vai ficando forte embaixo do texto */
-.melt{position:absolute;inset:0;pointer-events:none}
-.melt i{position:absolute;inset:0}
-.melt i:nth-child(1){-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);-webkit-mask-image:linear-gradient(transparent 42%,#000 58%,#000 88%,transparent);mask-image:linear-gradient(transparent 42%,#000 58%,#000 88%,transparent)}
-.melt i:nth-child(2){-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);-webkit-mask-image:linear-gradient(transparent 54%,#000 72%,#000 88%,transparent);mask-image:linear-gradient(transparent 54%,#000 72%,#000 88%,transparent)}
-.melt i:nth-child(3){-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);-webkit-mask-image:linear-gradient(transparent 66%,#000 84%,#000 88%,transparent);mask-image:linear-gradient(transparent 66%,#000 84%,#000 88%,transparent)}
-.melt i:nth-child(4){background:linear-gradient(rgba(5,7,13,.28),transparent 22%,transparent 40%,rgba(5,7,13,.5) 76%,transparent)}
+/* Foto nítida em cima, a mesma foto desfocada embaixo, e as duas somem no fundo antes da busca.
+   Sem backdrop-filter aqui: ele espelha as bordas e criava uma faixa clara atrás do texto */
+.slides{position:absolute;inset:0 0 14%;overflow:hidden;touch-action:pan-y;-webkit-mask-image:linear-gradient(#000 46%,rgba(0,0,0,.55) 68%,rgba(0,0,0,.16) 86%,transparent);mask-image:linear-gradient(#000 46%,rgba(0,0,0,.55) 68%,rgba(0,0,0,.16) 86%,transparent)}
+.soft,.sharp{position:absolute;inset:0}
+.sharp{-webkit-mask-image:linear-gradient(#000 44%,transparent 66%);mask-image:linear-gradient(#000 44%,transparent 66%)}
+.slides img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.2s ease,filter 1.2s ease;user-select:none;-webkit-user-drag:none}
+.sharp img{filter:blur(22px)}
+.sharp img.on{opacity:1;filter:none}
+.soft img{filter:blur(16px);transform:scale(1.08)}
+.soft img.on{opacity:1}
+.slides::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(5,7,13,.3),transparent 20%,transparent 36%,rgba(5,7,13,.62) 66%,rgba(5,7,13,.8))}
 .hero{position:relative;min-height:min(calc(100svh - 172px),760px);display:flex;flex-direction:column;justify-content:flex-end;padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:20px;pointer-events:none}
 .hero a,.hero button,.hero input,.hero #mapwrap{pointer-events:auto}
 .where{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 13px 0 9px;border-radius:99px;font-size:14px;font-weight:500;background:rgba(10,14,24,.28);border:1px solid rgba(255,255,255,.24);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .where svg{width:16px;height:16px}
 h1{font-size:clamp(42px,14vw,92px);line-height:.94;font-weight:600;font-stretch:112%;letter-spacing:-.045em;margin:14px 0 12px}
 .lead{font-size:17px;line-height:1.4;color:rgba(255,255,255,.86);max-width:32ch;text-wrap:pretty}
-.dots{display:flex;margin:10px 0 8px -3px}
-.dots button{width:22px;height:28px;padding:0;border:0;background:none;display:grid;place-items:center}
-.dots button::before{content:"";width:5px;height:5px;border-radius:9px;background:rgba(255,255,255,.42);transition:width .35s,background .35s}
+.dots{position:absolute;top:calc(10px + env(safe-area-inset-top));right:13px;display:flex;filter:drop-shadow(0 1px 3px rgba(0,0,0,.5))}
+.dots button{width:22px;height:36px;padding:0;border:0;background:none;display:grid;place-items:center}
+.dots button::before{content:"";width:5px;height:5px;border-radius:9px;background:rgba(255,255,255,.6);transition:width .35s,background .35s}
 .dots button[aria-current=true]::before{width:16px;background:#fff}
-.find{position:relative;display:block}
+.find{position:relative;display:block;margin-top:20px}
 .find svg{position:absolute;left:18px;top:50%;width:20px;height:20px;margin-top:-10px;pointer-events:none;z-index:1}
 #q{width:100%;height:56px;border-radius:99px;border:1px solid var(--line);background:var(--glass2);padding:0 20px 0 48px;font-size:17px;-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);-webkit-appearance:none;appearance:none}
 #q::placeholder{color:rgba(255,255,255,.75)}
 
 /* Filtros */
 .bar{position:sticky;top:0;z-index:20;padding:calc(10px + env(safe-area-inset-top)) 0 10px}
-.bar::before{content:"";position:absolute;inset:0 0 -18px;pointer-events:none;-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);-webkit-mask-image:linear-gradient(#000 68%,transparent);mask-image:linear-gradient(#000 68%,transparent)}
+.bar::before{content:"";position:absolute;inset:0 0 -18px;pointer-events:none;opacity:0;transition:opacity .25s;background:rgba(5,7,13,.6);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);-webkit-mask-image:linear-gradient(#000 68%,transparent);mask-image:linear-gradient(#000 68%,transparent)}
+.bar.stuck::before{opacity:1}
 .row{position:relative;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px}
 .row::-webkit-scrollbar{display:none}
 #tipos{display:contents}
@@ -168,8 +170,7 @@ footer .wrap>div{max-width:80ch}
 <body>
 <div class="amb" id="amb" aria-hidden="true"></div>
 <header>
-<div class="slides" id="slides" aria-hidden="true"></div>
-<div class="melt" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<div class="slides" id="slides" aria-hidden="true"><div class="soft"></div><div class="sharp"></div></div>
 <div class="wrap hero">
 <div>
 <span class="where"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12 2.5a7.2 7.2 0 0 0-7.2 7.2c0 5.2 7.2 11.8 7.2 11.8s7.2-6.6 7.2-11.8A7.2 7.2 0 0 0 12 2.5zm0 9.8a2.6 2.6 0 1 1 0-5.2 2.6 2.6 0 0 1 0 5.2z"/></svg><span id="where">Ponte Estaiada</span></span>
@@ -387,15 +388,16 @@ const io=GOOGLE_KEY&&'IntersectionObserver' in window?new IntersectionObserver(e
 {const SL=[['ibirapuera','Parque Ibirapuera'],['ponte-estaiada','Ponte Estaiada'],['paulista','Avenida Paulista'],['vista-do-alto','São Paulo do alto'],['noite','São Paulo à noite']];
 const box=$('slides'),amb=$('amb'),dots=$('dots'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;let cur=-1,tm=0,auto=!still;
 dots.innerHTML=SL.map((x,i)=>`<button type="button" data-i="${i}" aria-label="Foto ${i+1}: ${x[1]}"></button>`).join('');
-const els=SL.map(([n],i)=>{const p=document.createElement('picture');p.innerHTML=`<source media="(max-width:859px)" data-s="img/${n}-m.webp"><img alt="" decoding="async" draggable="false">`;box.append(p);const a=document.createElement('i');amb.append(a);return{n,img:p.lastChild,src:p.firstChild,a}});
-const ready=i=>{const e=els[i];if(!e.on){e.on=true;e.src.srcset=e.src.dataset.s;e.img.src=`img/${e.n}.webp`;e.a.style.backgroundImage=`url(img/${e.n}-blur.webp)`}return e.img};
+const els=SL.map(([n],i)=>{const pics=[...box.children].map(l=>{const p=document.createElement('picture');p.innerHTML=`<source media="(max-width:859px)" data-s="img/${n}-m.webp"><img alt="" decoding="async" draggable="false">`;l.append(p);return p});const a=document.createElement('i');amb.append(a);return{n,pics,a}});
+const ready=i=>{const e=els[i];if(!e.on){e.on=true;e.pics.forEach(p=>{p.firstChild.srcset=p.firstChild.dataset.s;p.lastChild.src=`img/${e.n}.webp`});e.a.style.backgroundImage=`url(img/${e.n}-blur.webp)`}return e.pics[1].lastChild};
 const go=async i=>{i=(i+SL.length)%SL.length;const im=ready(i);cur=i;try{await im.decode()}catch(e){}if(cur!==i)return;
-els.forEach((e,k)=>{e.img.classList.toggle('on',k===i);e.a.classList.toggle('on',k===i)});[...dots.children].forEach((b,k)=>b.setAttribute('aria-current',k===i));$('where').textContent=SL[i][1];plan()};
+els.forEach((e,k)=>{e.pics.forEach(p=>p.lastChild.classList.toggle('on',k===i));e.a.classList.toggle('on',k===i)});[...dots.children].forEach((b,k)=>b.setAttribute('aria-current',k===i));$('where').textContent=SL[i][1];plan()};
 const plan=()=>{clearTimeout(tm);if(auto)tm=setTimeout(()=>document.hidden||scrollY>innerHeight*.7||isOpen()?plan():go(cur+1),6500)};
 const pick=i=>{auto=false;go(i)};
 dots.addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(+b.dataset.i)});
 let x0=null;box.addEventListener('pointerdown',e=>{x0=e.clientX});addEventListener('pointerup',e=>{if(x0===null)return;const d=e.clientX-x0;x0=null;if(Math.abs(d)>40)pick(cur+(d<0?1:-1))});addEventListener('pointercancel',()=>{x0=null});
 go(0);addEventListener('load',()=>ready(1))}
+{const bar=document.querySelector('.bar'),f=()=>bar.classList.toggle('stuck',bar.getBoundingClientRect().top<=0);addEventListener('scroll',f,{passive:true});addEventListener('resize',f);f()}
 /* Mapa */
 let map=null,layer=null,mk={};
 if(window.ResizeObserver)new ResizeObserver(()=>{if(map)map.invalidateSize()}).observe($('map'));
